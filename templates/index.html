@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Churn Prediction</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeInDown 1s ease-out;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #00d4ff, #0099cc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: #b0b0b0;
+        }
+
+        .form-container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            animation: fadeInUp 1s ease-out 0.3s both;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            position: relative;
+            animation: slideInLeft 0.6s ease-out;
+        }
+
+        .form-group:nth-child(even) {
+            animation: slideInRight 0.6s ease-out;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #e0e0e0;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #ffffff;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #00d4ff;
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+        }
+
+        .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        select.form-control {
+            cursor: pointer;
+        }
+
+        .input-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255, 255, 255, 0.5);
+            pointer-events: none;
+        }
+
+        .submit-section {
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        .predict-btn {
+            background: linear-gradient(45deg, #00d4ff, #0099cc);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.4);
+        }
+
+        .predict-btn:active {
+            transform: translateY(0);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+            margin-top: 30px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left: 4px solid #00d4ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #0099cc);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .predict-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .predict-btn:hover::before {
+            left: 100%;
+        }
+
+        .result-container {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .result-success {
+            background: linear-gradient(135deg, rgba(0, 255, 0, 0.1), rgba(0, 255, 0, 0.05));
+            border: 1px solid rgba(0, 255, 0, 0.3);
+        }
+
+        .result-danger {
+            background: linear-gradient(135deg, rgba(255, 0, 0, 0.1), rgba(255, 0, 0, 0.05));
+            border: 1px solid rgba(255, 0, 0, 0.3);
+        }
+
+        .result-neutral {
+            background: linear-gradient(135deg, rgba(255, 193, 7, 0.1), rgba(255, 193, 7, 0.05));
+            border: 1px solid rgba(255, 193, 7, 0.3);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top: 3px solid #00d4ff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+                to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .form-container {
+                padding: 25px;
+            }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #0099cc);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+
+        .result-container {
+            display: none;
+            margin-top: 30px;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            animation: fadeInUp 0.5s ease-out;
+        }
+
+        .result-success {
+            background: linear-gradient(135deg, rgba(0, 255, 0, 0.1), rgba(0, 255, 0, 0.05));
+            border: 2px solid rgba(0, 255, 0, 0.3);
+        }
+
+        .result-danger {
+            background: linear-gradient(135deg, rgba(255, 0, 0, 0.1), rgba(255, 0, 0, 0.05));
+            border: 2px solid rgba(255, 0, 0, 0.3);
+        }
+
+        .result-neutral {
+            background: linear-gradient(135deg, rgba(255, 193, 7, 0.1), rgba(255, 193, 7, 0.05));
+            border: 2px solid rgba(255, 193, 7, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-chart-line"></i> Customer Churn Prediction</h1>
+            <p>Predict customer retention with advanced machine learning</p>
+        </div>
+
+        <div class="form-container">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+
+            <form id="churnForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="customerID">Customer ID</label>
+                        <input type="text" class="form-control" id="customerID" name="customerID" placeholder="Enter customer ID" required>
+                        <i class="fas fa-user input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="gender">Gender</label>
+                        <select class="form-control" id="gender" name="gender" required>
+                            <option value="">Select Gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                        <i class="fas fa-venus-mars input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="seniorCitizen">Senior Citizen</label>
+                        <select class="form-control" id="seniorCitizen" name="seniorCitizen" required>
+                            <option value="">Select Option</option>
+                            <option value="0">No</option>
+                            <option value="1">Yes</option>
+                        </select>
+                        <i class="fas fa-user-clock input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="partner">Partner</label>
+                        <select class="form-control" id="partner" name="partner" required>
+                            <option value="">Select Option</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                        <i class="fas fa-heart input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="dependents">Dependents</label>
+                        <select class="form-control" id="dependents" name="dependents" required>
+                            <option value="">Select Option</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                        <i class="fas fa-users input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tenure">Tenure (months)</label>
+                        <input type="number" class="form-control" id="tenure" name="tenure" placeholder="Enter tenure in months" min="0" max="72" required>
+                        <i class="fas fa-calendar-alt input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phoneService">Phone Service</label>
+                        <select class="form-control" id="phoneService" name="phoneService" required>
+                            <option value="">Select Option</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                        <i class="fas fa-phone input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="multipleLines">Multiple Lines</label>
+                        <select class="form-control" id="multipleLines" name="multipleLines" required>
+                            <option value="">Select Option</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                            <option value="No phone service">No phone service</option>
+                        </select>
+                        <i class="fas fa-phone-volume input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="internetService">Internet Service</label>
+                        <select class="form-control" id="internetService" name="internetService" required>
+                            <option value="">Select Option</option>
+                            <option value="DSL">DSL</option>
+                            <option value="Fiber optic">Fiber Optic</option>
+                            <option value="No">No</option>
+                        </select>
+                        <i class="fas fa-wifi input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="onlineSecurity">Online Security</label>
+                        <select class="form-control" id="onlineSecurity" name="onlineSecurity" required>
+                            <option value="">Select Option</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                            <option value="No internet service">No internet service</option>
+                        </select>
+                        <i class="fas fa-shield-alt input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="onlineBackup">Online Backup</label>
+                        <select class="form-control" id="onlineBackup" name="onlineBackup" required>
+                            <option value="">Select Option</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                            <option value="No internet service">No internet service</option>
+                        </select>
+                        <i class="fas fa-cloud-upload-alt input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="deviceProtection">Device Protection</label>
+                        <select class="form-control" id="deviceProtection" name="deviceProtection" required>
+                            <option value="">Select Option</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                            <option value="No internet service">No internet service</option>
+                        </select>
+                        <i class="fas fa-laptop-shield input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="techSupport">Tech Support</label>
+                        <select class="form-control" id="techSupport" name="techSupport" required>
+                            <option value="">Select Option</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                            <option value="No internet service">No internet service</option>
+                        </select>
+                        <i class="fas fa-headset input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="streamingTV">Streaming TV</label>
+                        <select class="form-control" id="streamingTV" name="streamingTV" required>
+                            <option value="">Select Option</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                            <option value="No internet service">No internet service</option>
+                        </select>
+                        <i class="fas fa-tv input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="streamingMovies">Streaming Movies</label>
+                        <select class="form-control" id="streamingMovies" name="streamingMovies" required>
+                            <option value="">Select Option</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                            <option value="No internet service">No internet service</option>
+                        </select>
+                        <i class="fas fa-film input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="contract">Contract</label>
+                        <select class="form-control" id="contract" name="contract" required>
+                            <option value="">Select Contract Type</option>
+                            <option value="Month-to-month">Month-to-month</option>
+                            <option value="One year">One year</option>
+                            <option value="Two year">Two year</option>
+                        </select>
+                        <i class="fas fa-file-contract input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="paperlessBilling">Paperless Billing</label>
+                        <select class="form-control" id="paperlessBilling" name="paperlessBilling" required>
+                            <option value="">Select Option</option>
+                            <option value="Yes">Yes</option>
+                            <option value="No">No</option>
+                        </select>
+                        <i class="fas fa-receipt input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="paymentMethod">Payment Method</label>
+                        <select class="form-control" id="paymentMethod" name="paymentMethod" required>
+                            <option value="">Select Payment Method</option>
+                            <option value="Electronic check">Electronic check</option>
+                            <option value="Mailed check">Mailed check</option>
+                            <option value="Bank transfer (automatic)">Bank transfer (automatic)</option>
+                            <option value="Credit card (automatic)">Credit card (automatic)</option>
+                        </select>
+                        <i class="fas fa-credit-card input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="monthlyCharges">Monthly Charges ($)</label>
+                        <input type="number" class="form-control" id="monthlyCharges" name="monthlyCharges" placeholder="Enter monthly charges" step="0.01" min="0" required>
+                        <i class="fas fa-dollar-sign input-icon"></i>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="totalCharges">Total Charges ($)</label>
+                        <input type="number" class="form-control" id="totalCharges" name="totalCharges" placeholder="Enter total charges" step="0.01" min="0" required>
+                        <i class="fas fa-calculator input-icon"></i>
+                    </div>
+                </div>
+
+                <div class="submit-section">
+                    <button type="submit" class="predict-btn">
+                        <i class="fas fa-brain"></i> Predict Churn
+                    </button>
+                </div>
+            </form>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing customer data...</p>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+
+            <div class="result-container" id="resultContainer">
+                <div id="resultContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('churnForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Validate form before submission
+            if (!validateForm()) {
+                alert('Please fill in all required fields');
+                return;
+            }
+            
+            const formData = new FormData(this);
+            const data = Object.fromEntries(formData);
+            
+            console.log('Form data collected:', data);
+            
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('resultContainer').style.display = 'none';
+            
+            // Simulate progress bar
+            let progress = 0;
+            const progressBar = document.getElementById('progressFill');
+            const progressInterval = setInterval(() => {
+                progress += Math.random() * 15;
+                if (progress > 90) progress = 90;
+                progressBar.style.width = progress + '%';
+            }, 200);
+            
+            // Check server health first
+            const serverAvailable = await checkServerHealth();
+            if (!serverAvailable) {
+                console.warn('Server not available, will use fallback mode');
+            }
+            
+            // Send data to Flask backend
+            fetch('/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                clearInterval(progressInterval);
+                progressBar.style.width = '100%';
+                
+                setTimeout(() => {
+                    document.getElementById('loading').style.display = 'none';
+                    progressBar.style.width = '0%';
+                    
+                    if (result.error) {
+                        displayError(result.error);
+                    } else {
+                        displayResult(result.prediction, result.confidence, data);
+                    }
+                }, 500);
+            })
+            .catch(error => {
+                clearInterval(progressInterval);
+                document.getElementById('loading').style.display = 'none';
+                progressBar.style.width = '0%';
+                console.error('Prediction error:', error);
+                
+                // Fallback to simulation mode if server is not available
+                console.warn('Server not available, using simulation mode');
+                
+                // Simulate prediction result for demo purposes
+                const prediction = Math.random() > 0.5 ? 'Churn' : 'No Churn';
+                const probability = (Math.random() * 0.4 + 0.6).toFixed(2);
+                
+                displayResult(prediction, probability, data);
+                
+                // Also show a warning message
+                setTimeout(() => {
+                    alert('Note: Running in simulation mode. Start the Flask server for real predictions.');
+                }, 1000);
+            });
+        });
+
+        function displayError(errorMessage) {
+            const resultContainer = document.getElementById('resultContainer');
+            const resultContent = document.getElementById('resultContent');
+            
+            resultContainer.className = 'result-container result-neutral';
+            resultContent.innerHTML = `
+                <div style="font-size: 3rem; margin-bottom: 15px;">
+                    <i class="fas fa-exclamation-circle"></i>
+                </div>
+                <h2 style="margin-bottom: 10px; font-size: 1.8rem; color: #ffc107;">Prediction Error</h2>
+                <p style="font-size: 1.1rem; margin-bottom: 15px;">${errorMessage}</p>
+                <div style="background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; margin-top: 20px;">
+                    <p style="margin-bottom: 0;">Please check your connection and try again.</p>
+                </div>
+            `;
+            
+            resultContainer.style.display = 'block';
+            resultContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function displayResult(prediction, probability, data) {
+            const resultContainer = document.getElementById('resultContainer');
+            const resultContent = document.getElementById('resultContent');
+            
+            if (!resultContainer || !resultContent) {
+                console.error('Result container elements not found');
+                return;
+            }
+            
+            let resultClass, icon, message, confidence;
+            
+            if (prediction === 'Churn') {
+                resultClass = 'result-danger';
+                icon = 'fas fa-exclamation-triangle';
+                message = 'High Risk of Churn';
+                confidence = 'Customer is likely to leave';
+            } else {
+                resultClass = 'result-success';
+                icon = 'fas fa-check-circle';
+                message = 'Low Risk of Churn';
+                confidence = 'Customer is likely to stay';
+            }
+            
+            resultContainer.className = `result-container ${resultClass}`;
+            resultContent.innerHTML = `
+                <div style="font-size: 3rem; margin-bottom: 15px;">
+                    <i class="${icon}"></i>
+                </div>
+                <h2 style="margin-bottom: 10px; font-size: 1.8rem;">${message}</h2>
+                <p style="font-size: 1.1rem; margin-bottom: 15px;">${confidence}</p>
+                <div style="background: rgba(255,255,255,0.1); padding: 15px; border-radius: 10px; margin-top: 20px;">
+                    <p style="margin-bottom: 5px;"><strong>Confidence:</strong> ${(probability * 100).toFixed(1)}%</p>
+                    <p style="margin-bottom: 5px;"><strong>Customer ID:</strong> ${data.customerID || 'N/A'}</p>
+                    <p style="margin-bottom: 0;"><strong>Tenure:</strong> ${data.tenure || 'N/A'} months</p>
+                </div>
+            `;
+            
+            resultContainer.style.display = 'block';
+            resultContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // Add input animations and validation
+        document.querySelectorAll('.form-control').forEach(input => {
+            // Focus animations
+            input.addEventListener('focus', function() {
+                if (this.parentElement) {
+                    this.parentElement.style.transform = 'scale(1.02)';
+                }
+            });
+            
+            input.addEventListener('blur', function() {
+                if (this.parentElement) {
+                    this.parentElement.style.transform = 'scale(1)';
+                }
+            });
+            
+            // Validation feedback
+            input.addEventListener('change', function() {
+                if (this.value && this.checkValidity()) {
+                    this.style.borderColor = 'rgba(0, 255, 0, 0.3)';
+                } else if (this.value) {
+                    this.style.borderColor = 'rgba(255, 0, 0, 0.3)';
+                } else {
+                    this.style.borderColor = 'rgba(255, 255, 255, 0.1)';
+                }
+            });
+        });
+
+        // Form validation before submission
+        function validateForm() {
+            const requiredFields = document.querySelectorAll('[required]');
+            let isValid = true;
+            
+            requiredFields.forEach(field => {
+                if (!field.value) {
+                    field.style.borderColor = 'rgba(255, 0, 0, 0.5)';
+                    isValid = false;
+                } else {
+                    field.style.borderColor = 'rgba(0, 255, 0, 0.3)';
+                }
+            });
+            
+            return isValid;
+        }
+
+        // Check if server is running
+        async function checkServerHealth() {
+            try {
+                const response = await fetch('/health', {
+                    method: 'GET',
+                    timeout: 3000
+                });
+                return response.ok;
+            } catch (error) {
+                console.warn('Server health check failed:', error);
+                return false;
+            }
+        }
+    </script>
+</body>
+</html>
